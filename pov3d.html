@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
 scene.fog=new THREE.Fog(0xadd8e6,18,46);
 const cam=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,100);
-cam.position.set(0,2.6,7.2);
+cam.position.set(0,3.1,9.6);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
@@ -94,8 +94,8 @@ function boot(side){const b=new THREE.Group();
  b.position.set(side*0.3,-1.05,-0.85);return b}
 const bootL=boot(-1),bootR=boot(1);body.add(bootL,bootR);
 // held block between hands
-let held=new THREE.Mesh(blockGeo,blockMat);held.scale.setScalar(0.62);
-held.visible=false;body.add(held);held.position.set(0,-0.4,-1.05);
+let held=new THREE.Mesh(blockGeo,blockMat);held.scale.setScalar(0.5);
+held.visible=false;body.add(held);held.position.set(0,-0.46,-1.35);
 // animation state machine
 let phase='idle',t=0,dip=0,roll=0,fovKick=0;const clock=new THREE.Clock();
 const btn=document.getElementById('btn');
@@ -114,8 +114,8 @@ const ease=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 function animate(){requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),0.05),now=clock.elapsedTime;
  // breathing sway + layered motion (skill roblox-pov-game-build)
- cam.position.y=2.6+Math.sin(now*1.6)*0.03-dip;
- cam.lookAt(0,0.9,0);
+ cam.position.y=3.1+Math.sin(now*1.6)*0.03-dip;
+ cam.lookAt(0,0.8,0);
  cam.rotation.z+=roll+Math.sin(now*0.9)*0.004; // walk roll + idle tilt
  cam.fov=68+fovKick;cam.updateProjectionMatrix();
  dip*=0.88;roll*=0.9;fovKick*=0.9;
@@ -125,22 +125,22 @@ function animate(){requestAnimationFrame(animate);
   if(phase==='reach'){const u=ease(Math.min(1,t/0.55)); // hands dive to scattered block
    handL.position.set(-0.42+u*0.2,-0.42-u*0.55,-0.95-u*0.25);
    handR.position.set(0.42-u*0.2,-0.42-u*0.55,-0.95-u*0.25);
-   cam.position.z=7.2-u*0.5;
+   cam.position.z=9.6-u*0.6;
    if(t>=0.55){phase='lift';t=0;held.visible=true;
     if(scattered.length){world.remove(scattered.shift())}}}
   else if(phase==='lift'){const u=ease(Math.min(1,t/0.6)); // rise holding block, step forward
    handL.position.set(-0.22-u*0.08,-0.97+u*0.55,-1.2+u*0.12);
    handR.position.set(0.22+u*0.08,-0.97+u*0.55,-1.2+u*0.12);
-   held.position.y=-0.95+u*0.55;held.rotation.y=(1-u)*0.6;
+   held.position.y=-0.98+u*0.52;held.rotation.y=(1-u)*0.6;
    bootL.position.y=-1.05+Math.sin(u*Math.PI)*0.22;
    bootL.position.z=-0.85-Math.sin(u*Math.PI)*0.18;roll=Math.sin(u*Math.PI)*0.025;fovKick=Math.sin(u*Math.PI)*3;
    if(t>=0.6){phase='place';t=0}}
   else if(phase==='place'){const u=ease(Math.min(1,t/0.5)); // push block into slot
    handL.position.z=-1.08-u*0.3;handR.position.z=-1.08-u*0.3;
-   held.position.z=-1.05-u*0.35;held.position.y=-0.4+u*0.08;
-   cam.position.z=6.7-u*0.35;
+   held.position.z=-1.35-u*0.3;held.position.y=-0.46+u*0.06;
+   cam.position.z=9.0-u*0.4;
    if(t>=0.5){const p=slotPos(placed);addBlock(p.x,p.y,p.z);placed++;dip=0.09;roll=0.02;
-    held.visible=false;held.position.set(0,-0.4,-1.05);held.rotation.y=0;
+    held.visible=false;held.position.set(0,-0.46,-1.35);held.rotation.y=0;
     if(navigator.vibrate)navigator.vibrate(35);
     phase='return';t=0;upd();
     if(placed>=need()){points++;upd();btn.textContent='▶ Next Level';
@@ -149,7 +149,7 @@ function animate(){requestAnimationFrame(animate);
   else if(phase==='return'){const u=ease(Math.min(1,t/0.45));
    handL.position.set(-0.3-u*0.12,-0.42,-1.38+u*0.43);
    handR.position.set(0.3+u*0.12,-0.42,-1.38+u*0.43);
-   cam.position.z=6.35+u*0.85;
+   cam.position.z=8.6+u*1.0;
    bootR.position.y=-1.05+Math.sin(u*Math.PI)*0.18;
    if(t>=0.45){phase='idle';busy=false;btn.disabled=false;
     handL.position.set(-0.42,-0.42,-0.95);handR.position.set(0.42,-0.42,-0.95);
