@@ -32,7 +32,10 @@ function block3d(bx,by,w,h,c,top){ // pseudo-3D glossy block, top face lighter
  x.fillStyle=c;rr(bx,by,w,h,6);x.fill();
  x.fillStyle=top||'rgba(255,255,255,.35)';x.beginPath();x.moveTo(bx,by);x.lineTo(bx+d,by-d*0.6);x.lineTo(bx+w+d,by-d*0.6);x.lineTo(bx+w,by);x.closePath();x.fill();
  x.fillStyle='rgba(255,255,255,.35)';rr(bx+6,by+5,w-12,9,4);x.fill();
- x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=2;rr(bx,by,w,h,6);x.stroke()}
+ x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=2;rr(bx,by,w,h,6);x.stroke();
+ x.strokeStyle='rgba(90,50,10,.28)';x.lineWidth=1.4; // painted wood grain
+ for(let i=1;i<4;i++){x.beginPath();x.moveTo(bx+5,by+h*i/4);
+  x.bezierCurveTo(bx+w*0.3,by+h*i/4-2,bx+w*0.7,by+h*i/4+2,bx+w-5,by+h*i/4);x.stroke()}}
 function glove(gx,gy,flip,holding){ // POV gloved hand
  x.save();x.translate(gx,gy);x.scale(flip,1);
  x.fillStyle='#1d4ed8';rr(-95,18,80,120,18);x.fill(); // blue sleeve
@@ -59,6 +62,17 @@ function draw(){anim++;
   x.beginPath();x.ellipse(cx+ox,cy,52,20,0,0,7);x.ellipse(cx+34+ox,cy+6,40,16,0,0,7);x.fill()});
  // distant floating islands
  block3d(28,190,54,34,'#2563eb');block3d(392,210,60,36,'#2563eb');block3d(210,120,36,24,'#2563eb');
+ // savanna ground like the reference video
+ x.fillStyle='#d9a84e';x.fillRect(0,470,480,170);
+ x.strokeStyle='rgba(146,100,30,.5)';x.lineWidth=2;
+ for(let i=0;i<26;i++){const gx=(i*67)%480,gy=486+((i*37)%130);
+  x.beginPath();x.moveTo(gx,gy);x.lineTo(gx-4,gy-13);x.moveTo(gx+5,gy);x.lineTo(gx+9,gy-11);x.stroke()}
+ x.fillStyle='rgba(120,72,20,.35)';
+ [[36,452],[430,448],[96,438]].forEach(([tx,ty])=>{x.fillRect(tx,ty,7,26);
+  x.beginPath();x.ellipse(tx+3,ty-4,42,13,0,0,7);x.fill()}); // acacia silhouettes
+ // scattered blocks on the ground waiting to be picked up
+ if(placed<need()){block3d(26,540,74,44,col());block3d(112,580,64,40,col());
+  block3d(382,548,72,44,col());block3d(300,592,58,38,col())}
  // foundation platform (previous levels' colors as layers)
  const layers=Math.min(level,5);
  for(let i=0;i<layers;i++){const w=330-i*16,y=470-i*26;
@@ -77,8 +91,8 @@ function draw(){anim++;
  const lift=placeT>0?Math.sin(placeT*Math.PI)*46:0;
  if(placed<n)block3d(196,318-lift,88,58,col());
  // POV hands + feet
- const bob=Math.sin(anim/14)*3;
- glove(128,392+bob-lift*0.5,1);glove(352,392-bob-lift*0.5,-1);
+ const bob=Math.sin(anim/14)*3;const reach=placeT>0?Math.sin(Math.min(1,(1-placeT)*1.6)*Math.PI)*54:0;
+ glove(128,392+bob-lift*0.5+reach,1);glove(352,392-bob-lift*0.5+reach,-1);
  const step=stepT>0?Math.sin(stepT*Math.PI)*26:0;
  boot(150,640,1,step);boot(330,640,-1,0);
  // title
