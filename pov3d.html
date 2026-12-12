@@ -57,7 +57,8 @@ const world=new THREE.Group();scene.add(world);
 function addBlock(x,y,z,mat){const b=new THREE.Mesh(blockGeo,mat||blockMat);
  b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;world.add(b);return b}
 function slotPos(i){const per=5,r=Math.floor(i/per),c=i%per;
- return new THREE.Vector3((c-(per-1)/2)*1.06,0.31+r*0.66,0)}
+ const baseY=(level-1)*1.32; // each level builds on top of the last
+ return new THREE.Vector3((c-(per-1)/2)*1.06,0.31+baseY+r*0.66,0)}
 // scattered blocks on ground
 let scattered=[];
 function scatter(){scattered.forEach(b=>world.remove(b));scattered=[];
@@ -116,7 +117,7 @@ btn.onclick=()=>{if(busy)return;tone(300,0.12,'triangle',0.1,520);
   upd();return}
  busy=true;phase='walkout';t=0;btn.disabled=true};
 function chainRow(){const rows=Math.ceil(need()/5);
- for(let r=0;r<rows;r++){const y=0.31+r*0.66;
+ for(let r=0;r<rows;r++){const y=0.31+(level-1)*1.32+r*0.66;
   const link=new THREE.Mesh(new THREE.TorusGeometry(2.75,0.045,8,40),
    new THREE.MeshStandardMaterial({color:0x9ca3af,metalness:0.85,roughness:0.3}));
   link.rotation.x=Math.PI/2;link.scale.set(1,0.42,1);link.position.set(0,y,0);
@@ -128,10 +129,10 @@ function confetti(){for(let i=0;i<70;i++){const c=new THREE.Mesh(new THREE.BoxGe
   c.userData.v=0.6+Math.random();world.add(c);confettiBits.push(c)}}
 const ease=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 function animate(){requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),0.05),now=clock.elapsedTime;
+ const dt=Math.min(clock.getDelta(),0.033),now=clock.elapsedTime;
  // breathing sway + layered motion (skill roblox-pov-game-build)
  cam.position.y=3.1+Math.sin(now*1.6)*0.03-dip;
- cam.lookAt(0,0.8,0);
+ cam.lookAt(0,0.8+(level-1)*0.55,0);
  cam.rotation.z+=roll+Math.sin(now*0.9)*0.004; // walk roll + idle tilt
  cam.fov=68+fovKick;cam.updateProjectionMatrix();
  dip*=0.88;roll*=0.9;fovKick*=0.9;
@@ -147,11 +148,12 @@ function animate(){requestAnimationFrame(animate);
    handL.position.y=-0.42+step*0.05;handR.position.y=-0.42-step*0.05;
    if(t>=1.1){phase='pick';t=0}}
   else if(phase==='pick'){const u=ease(Math.min(1,t/0.6)); // bend down, grab the block
+   if(t<dt*1.5&&scattered.length){world.remove(scattered.shift())}
    handL.position.set(-0.42+u*0.2,-0.42-u*0.5,-0.95-u*0.2);
    handR.position.set(0.42-u*0.2,-0.42-u*0.5,-0.95-u*0.2);
    dip=u*0.16;
    if(t>=0.6){phase='walkback';t=0;held.visible=true;dip=0;
-    if(scattered.length){world.remove(scattered.shift())}tone(220,0.15,'sine',0.16,330)}}
+    tone(220,0.15,'sine',0.16,330)}}
   else if(phase==='walkback'){const u=Math.min(1,t/1.1); // carry it back to the foundation
    const step=Math.sin(u*Math.PI*4);
    cam.position.z=7.0-ease(u)*1.9;
