@@ -83,7 +83,7 @@ function hand(side){const h=new THREE.Group();
  const thumb=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.15),gloveM);
  thumb.position.set(side*0.13,0,-0.08);thumb.rotation.y=side*0.6;h.add(thumb);
  h.position.set(side*0.42,-0.42,-0.95);return h}
-const handL=hand(-1),handR=hand(1);body.add(handL,handR);
+const handL=hand(-1),handR=hand(1);handL.scale.setScalar(0.72);handR.scale.setScalar(0.72);body.add(handL,handR);
 function boot(side){const b=new THREE.Group();
  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,0.7,10),trouserM);
  leg.position.y=0.3;b.add(leg);
@@ -91,7 +91,7 @@ function boot(side){const b=new THREE.Group();
  shoe.position.set(0,-0.1,-0.08);b.add(shoe);
  const sole=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.05,0.46),gloveM);
  sole.position.set(0,-0.18,-0.08);b.add(sole);
- b.position.set(side*0.3,-1.05,-0.85);return b}
+ b.position.set(side*0.34,-0.92,-1.05);b.rotation.x=0.35;b.scale.setScalar(1.25);return b}
 const bootL=boot(-1),bootR=boot(1);body.add(bootL,bootR);
 // held block between hands
 let held=new THREE.Mesh(blockGeo,blockMat);held.scale.setScalar(0.5);
@@ -132,8 +132,8 @@ function animate(){requestAnimationFrame(animate);
    handL.position.set(-0.22-u*0.08,-0.97+u*0.55,-1.2+u*0.12);
    handR.position.set(0.22+u*0.08,-0.97+u*0.55,-1.2+u*0.12);
    held.position.y=-0.98+u*0.52;held.rotation.y=(1-u)*0.6;
-   bootL.position.y=-1.05+Math.sin(u*Math.PI)*0.22;
-   bootL.position.z=-0.85-Math.sin(u*Math.PI)*0.18;roll=Math.sin(u*Math.PI)*0.025;fovKick=Math.sin(u*Math.PI)*3;
+   bootL.position.y=-0.92+Math.sin(u*Math.PI)*0.26;
+   bootL.position.z=-1.05-Math.sin(u*Math.PI)*0.22;roll=Math.sin(u*Math.PI)*0.025;fovKick=Math.sin(u*Math.PI)*3;
    if(t>=0.6){phase='place';t=0}}
   else if(phase==='place'){const u=ease(Math.min(1,t/0.5)); // push block into slot
    handL.position.z=-1.08-u*0.3;handR.position.z=-1.08-u*0.3;
@@ -150,10 +150,10 @@ function animate(){requestAnimationFrame(animate);
    handL.position.set(-0.3-u*0.12,-0.42,-1.38+u*0.43);
    handR.position.set(0.3+u*0.12,-0.42,-1.38+u*0.43);
    cam.position.z=8.6+u*1.0;
-   bootR.position.y=-1.05+Math.sin(u*Math.PI)*0.18;
+   bootR.position.y=-0.92+Math.sin(u*Math.PI)*0.22;
    if(t>=0.45){phase='idle';busy=false;btn.disabled=false;
     handL.position.set(-0.42,-0.42,-0.95);handR.position.set(0.42,-0.42,-0.95);
-    bootL.position.set(-0.3,-1.05,-0.85);bootR.position.set(0.3,-1.05,-0.85)}}}
+    bootL.position.set(-0.34,-0.92,-1.05);bootR.position.set(0.34,-0.92,-1.05)}}}
  renderer.render(scene,cam)}
 upd();animate();
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;
