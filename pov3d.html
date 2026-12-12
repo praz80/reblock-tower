@@ -61,7 +61,7 @@ function slotPos(i){const per=5,r=Math.floor(i/per),c=i%per;
 // scattered blocks on ground
 let scattered=[];
 function scatter(){scattered.forEach(b=>world.remove(b));scattered=[];
- [[-2.6,2.6],[-1.4,3.4],[2.7,2.8],[1.6,3.8],[0,4.4],[-3.4,1.2],[3.5,1.4]].forEach(([sx,sz],i)=>{
+ [[-1.8,3.2],[0.2,3.8],[2.0,3.1],[-0.9,4.6],[1.2,4.7],[-2.8,4.2],[2.9,4.3]].forEach(([sx,sz],i)=>{
   const b=addBlock(sx,0.31,sz);b.rotation.y=i*0.5;scattered.push(b)})}
 scatter();
 // POV body: sleeves, gloves, trousers, boots (attached to camera)
@@ -138,7 +138,7 @@ function animate(){requestAnimationFrame(animate);
     if(scattered.length){world.remove(scattered.shift())}}}
   else if(phase==='walkback'){const u=Math.min(1,t/1.1); // carry it back to the foundation
    const step=Math.sin(u*Math.PI*4);
-   cam.position.z=7.0+ease(u)*2.6;
+   cam.position.z=7.0-ease(u)*1.9;
    dip=Math.abs(Math.sin(u*Math.PI*4))*0.05;roll=step*0.018;
    bootL.position.y=-1.28+Math.max(0,-step)*0.16;bootR.position.y=-1.28+Math.max(0,step)*0.16;
    bootL.position.z=-1.25-Math.max(0,-step)*0.14;bootR.position.z=-1.25-Math.max(0,step)*0.14;
@@ -168,7 +168,7 @@ function animate(){requestAnimationFrame(animate);
   else if(phase==='return'){const u=ease(Math.min(1,t/0.45));
    handL.position.set(-0.3-u*0.12,-0.42,-1.38+u*0.43);
    handR.position.set(0.3+u*0.12,-0.42,-1.38+u*0.43);
-   cam.position.z=8.6+u*1.0;
+   cam.position.z=5.1+u*4.5;
    bootR.position.y=-0.92+Math.sin(u*Math.PI)*0.22;
    if(t>=0.45){phase='idle';busy=false;btn.disabled=false;
     handL.position.set(-0.42,-0.42,-0.95);handR.position.set(0.42,-0.42,-0.95);
