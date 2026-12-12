@@ -152,17 +152,20 @@ function animate(){requestAnimationFrame(animate);
    handL.position.set(-0.42+u*0.2,-0.42-u*0.5,-0.95-u*0.2);
    handR.position.set(0.42-u*0.2,-0.42-u*0.5,-0.95-u*0.2);
    dip=u*0.16;
-   if(t>=0.6){phase='walkback';t=0;held.visible=true;dip=0;
+   if(t>=0.6){phase='standlift';t=0;held.visible=true;dip=0;
     tone(220,0.15,'sine',0.16,330)}}
+  else if(phase==='standlift'){const u=ease(Math.min(1,t/0.55)); // stand up, lift block, THEN walk
+   handL.position.set(-0.22,-0.92+u*0.5,-1.15);handR.position.set(0.22,-0.92+u*0.5,-1.15);
+   held.position.y=-0.95+u*0.49;dip=(1-u)*0.1;
+   if(t>=0.55){phase='walkback';t=0}}
   else if(phase==='walkback'){const u=Math.min(1,t/1.1); // carry it back to the foundation
    const step=Math.sin(u*Math.PI*4);
    cam.position.z=7.0-ease(u)*1.9;
    dip=Math.abs(Math.sin(u*Math.PI*4))*0.05;roll=step*0.018;
    bootL.position.y=-1.28+Math.max(0,-step)*0.16;bootR.position.y=-1.28+Math.max(0,step)*0.16;
    bootL.position.z=-1.25-Math.max(0,-step)*0.14;bootR.position.z=-1.25-Math.max(0,step)*0.14;
-   const hu=ease(Math.min(1,u*2.2));
-   handL.position.set(-0.22,-0.92+hu*0.5,-1.15);handR.position.set(0.22,-0.92+hu*0.5,-1.15);
-   held.position.y=-0.95+hu*0.49;
+   handL.position.set(-0.22,-0.42+step*0.03,-1.15);handR.position.set(0.22,-0.42-step*0.03,-1.15);
+   held.position.y=-0.46;
    if(t>=1.1){phase='place';t=0;
     handL.position.set(-0.3,-0.42,-1.08);handR.position.set(0.3,-0.42,-1.08)}}
   else if(phase==='lift'){const u=1; // (legacy, skipped)
