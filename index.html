@@ -10,7 +10,24 @@
  button{font-size:18px;padding:12px 18px;margin:6px;border:0;border-radius:12px;background:#ffb300;font-weight:bold;box-shadow:0 3px 0 #b45309}
  button:disabled{opacity:.45;box-shadow:none}
  button:active{transform:scale(.96)}
-</style></head><body><div id="wrap">
+</style><script src="https://sdk.minepi.com/pi-sdk.js">
+// --- Pi Login (Testnet / Sandbox) ---
+let piUser=null;
+function onIncompletePaymentFound(p){console.log('incomplete payment',p)}
+async function piLogin(){
+ const st=document.getElementById('pistatus');
+ if(typeof Pi==='undefined'){st.textContent='Open in Pi Browser to sign in';return}
+ try{
+  Pi.init({version:'2.0',sandbox:true});
+  const auth=await Pi.authenticate(['username'],onIncompletePaymentFound);
+  piUser=auth.user;
+  st.textContent='Hi, @'+auth.user.username+'!';
+  document.getElementById('pilogin').style.display='none';
+ }catch(e){st.textContent='Sign-in cancelled or unavailable';console.log(e)}
+}
+document.getElementById('pilogin').onclick=piLogin;
+</script></head><body><div id="wrap">
+<div id="pibar" style="background:#3b0764;color:#fff;padding:8px;font-weight:bold">π <span id="pistatus">Not signed in</span> <button id="pilogin" style="font-size:14px;padding:6px 12px;margin:0">Sign in with Pi</button></div>
 <div id="hud">🧱 ReBlock Tower · Level <span id="lvl">1</span> · Blocks: <span id="score">0</span>/<span id="need">5</span> · 🪙 <span id="coins">0</span> · <span id="msg">Tap a scattered block!</span></div>
 <canvas id="c" width="480" height="640"></canvas>
 <button id="chain" disabled>🔗 Chain the Tower</button>
@@ -152,4 +169,20 @@ document.getElementById('shopBtn').onclick=()=>{const el=document.getElementById
  el.innerHTML='<b>🛒 Shop</b> (Pi payment coming soon)<br>'+items.map(i=>i[0]+' — <b>'+i[1]+'</b> · '+i[2]).join('<br>')};
 reset();draw();
 
+
+// --- Pi Login (Testnet / Sandbox) ---
+let piUser=null;
+function onIncompletePaymentFound(p){console.log('incomplete payment',p)}
+async function piLogin(){
+ const st=document.getElementById('pistatus');
+ if(typeof Pi==='undefined'){st.textContent='Open in Pi Browser to sign in';return}
+ try{
+  Pi.init({version:'2.0',sandbox:true});
+  const auth=await Pi.authenticate(['username'],onIncompletePaymentFound);
+  piUser=auth.user;
+  st.textContent='Hi, @'+auth.user.username+'!';
+  document.getElementById('pilogin').style.display='none';
+ }catch(e){st.textContent='Sign-in cancelled or unavailable';console.log(e)}
+}
+document.getElementById('pilogin').onclick=piLogin;
 </script></body></html>
