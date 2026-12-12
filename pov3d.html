@@ -103,13 +103,29 @@ function msg(m){document.getElementById('msg').textContent=m}
 function upd(){document.getElementById('lvl').textContent=level;
  document.getElementById('sc').textContent=placed;
  document.getElementById('pts').textContent=points}
-btn.onclick=()=>{if(busy)return;
+let AC=null;function tone(f,d,type,g,slide){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),v=AC.createGain();o.type=type||'sine';o.frequency.value=f;
+ if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);
+ v.gain.setValueAtTime(g||0.14,AC.currentTime);v.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+ o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+btn.onclick=()=>{if(busy)return;tone(300,0.12,'triangle',0.1,520);
  if(placed>=need()){level=Math.min(50,level+1);placed=0;
   blockMat=new THREE.MeshStandardMaterial({map:woodTex(COLS[(level-1)%10]),roughness:0.65});
   held.material=blockMat;scatter();btn.textContent='🧤 Place Block';
   msg(level<=5?'Build the '+NAMES[(level-1)%10]+' foundation!':'Tower phase — gloves + shoes on!');
   upd();return}
  busy=true;phase='walkout';t=0;btn.disabled=true};
+function chainRow(){const rows=Math.ceil(need()/5);
+ for(let r=0;r<rows;r++){const y=0.31+r*0.66;
+  const link=new THREE.Mesh(new THREE.TorusGeometry(2.75,0.045,8,40),
+   new THREE.MeshStandardMaterial({color:0x9ca3af,metalness:0.85,roughness:0.3}));
+  link.rotation.x=Math.PI/2;link.scale.set(1,0.42,1);link.position.set(0,y,0);
+  link.castShadow=true;world.add(link)}}
+let confettiBits=[];
+function confetti(){for(let i=0;i<70;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.14,0.02),
+  new THREE.MeshBasicMaterial({color:[0xfacc15,0x2563eb,0xdc2626,0x16a34a,0xec4899][i%5]}));
+  c.position.set((Math.random()-0.5)*5,4.5+Math.random()*2,(Math.random()-0.5)*3);
+  c.userData.v=0.6+Math.random();world.add(c);confettiBits.push(c)}}
 const ease=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
 function animate(){requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),0.05),now=clock.elapsedTime;
@@ -135,7 +151,7 @@ function animate(){requestAnimationFrame(animate);
    handR.position.set(0.42-u*0.2,-0.42-u*0.5,-0.95-u*0.2);
    dip=u*0.16;
    if(t>=0.6){phase='walkback';t=0;held.visible=true;dip=0;
-    if(scattered.length){world.remove(scattered.shift())}}}
+    if(scattered.length){world.remove(scattered.shift())}tone(220,0.15,'sine',0.16,330)}}
   else if(phase==='walkback'){const u=Math.min(1,t/1.1); // carry it back to the foundation
    const step=Math.sin(u*Math.PI*4);
    cam.position.z=7.0-ease(u)*1.9;
@@ -159,11 +175,11 @@ function animate(){requestAnimationFrame(animate);
    held.position.z=-1.35-u*0.3;held.position.y=-0.46+u*0.06;
    cam.position.z=9.0-u*0.4;
    if(t>=0.5){const p=slotPos(placed);addBlock(p.x,p.y,p.z);placed++;dip=0.09;roll=0.02;
-    held.visible=false;held.position.set(0,-0.46,-1.35);held.rotation.y=0;
+    held.visible=false;held.position.set(0,-0.46,-1.35);held.rotation.y=0;tone(120,0.18,'sine',0.25,75);
     if(navigator.vibrate)navigator.vibrate(35);
     phase='return';t=0;upd();
     if(placed>=need()){points++;upd();btn.textContent='▶ Next Level';
-     msg('Level clear! +1 point ⭐ '+(level===5?'Foundation done — gloves & shoes unlocked!':''))}
+     msg('Level clear! +1 point ⭐ '+(level===5?'Foundation done — gloves & shoes unlocked!':''));[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,0.28,'triangle',0.15),i*115));chainRow();confetti()}
     else msg('Placed! '+(need()-placed)+' to go')}}
   else if(phase==='return'){const u=ease(Math.min(1,t/0.45));
    handL.position.set(-0.3-u*0.12,-0.42,-1.38+u*0.43);
@@ -173,6 +189,9 @@ function animate(){requestAnimationFrame(animate);
    if(t>=0.45){phase='idle';busy=false;btn.disabled=false;
     handL.position.set(-0.42,-0.42,-0.95);handR.position.set(0.42,-0.42,-0.95);
     bootL.position.set(-0.4,-1.28,-1.25);bootR.position.set(0.4,-1.28,-1.25)}}}
+ confettiBits=confettiBits.filter(c=>{c.position.y-=dt*c.userData.v;
+  c.rotation.x+=dt*4;c.rotation.z+=dt*3;
+  if(c.position.y<0.05){world.remove(c);return false}return true});
  renderer.render(scene,cam)}
 upd();animate();
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;
