@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ReBlock Tower POV 3D</title>
+<style>body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif}
+#hud{position:fixed;top:0;left:0;right:0;background:rgba(59,7,100,.88);color:#fff;padding:10px;text-align:center;font-weight:bold;z-index:5}
+#btn{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);font-size:19px;padding:16px 34px;border:0;border-radius:16px;background:#ffb300;font-weight:bold;box-shadow:0 4px 0 #b45309;z-index:5}
+#btn:active{transform:translateX(-50%) scale(.95)}#btn:disabled{opacity:.5}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="hud">🧱 ReBlock Tower POV · Level <span id="lvl">1</span> Foundation · Blocks <span id="sc">0</span>/10 · ⭐ <span id="pts">0</span><br><span id="msg">Tap Place Block — watch your hands work!</span></div>
+<button id="btn">🧤 Place Block</button>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+scene.fog=new THREE.Fog(0xadd8e6,18,46);
+const cam=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.1,100);
+cam.position.set(0,2.6,7.2);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0xd9a84e,0.95));
+const sun=new THREE.DirectionalLight(0xfff2cc,1.6);sun.position.set(6,12,6);
+sun.castShadow=true;scene.add(sun);
+// savanna ground
+const ground=new THREE.Mesh(new THREE.CircleGeometry(30,40),
+ new THREE.MeshStandardMaterial({color:0xd9a84e,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// acacia trees + grass tufts
+const trunkM=new THREE.MeshStandardMaterial({color:0x6b4423});
+const leafM=new THREE.MeshStandardMaterial({color:0x5a7d2a,roughness:1});
+[[-8,-6],[9,-8],[-13,-2],[14,-3],[0,-16]].forEach(([tx,tz])=>{
+ const t=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.22,2.6),trunkM);
+ t.position.set(tx,1.3,tz);t.castShadow=true;scene.add(t);
+ const c=new THREE.Mesh(new THREE.SphereGeometry(1.9,10,7),leafM);
+ c.scale.y=0.32;c.position.set(tx,2.9,tz);c.castShadow=true;scene.add(c)});
+const grassM=new THREE.MeshStandardMaterial({color:0xb98a2e});
+for(let i=0;i<90;i++){const g=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.5,4),grassM);
+ const a=Math.random()*Math.PI*2,r=3+Math.random()*14;
+ g.position.set(Math.cos(a)*r,0.25,Math.sin(a)*r-3);scene.add(g)}
+// painted-wood texture (canvas grain, tinted per level)
+function woodTex(hex){const c=document.createElement('canvas');c.width=c.height=256;
+ const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,256,256);
+ g.strokeStyle='rgba(90,50,10,.35)';g.lineWidth=2;
+ for(let i=0;i<14;i++){g.beginPath();const y=10+i*18+Math.random()*6;
+  g.moveTo(0,y);g.bezierCurveTo(80,y-5,170,y+5,256,y);g.stroke()}
+ g.strokeStyle='rgba(255,255,255,.18)';
+ for(let i=0;i<8;i++){g.beginPath();const y=18+i*30;g.moveTo(0,y);g.lineTo(256,y+4);g.stroke()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const NAMES=['Blue','Red','Green','Yellow','Purple','Orange','Pink','Teal','Sky','Lime'];
+const COLS=['#2563eb','#dc2626','#16a34a','#eab308','#9333ea','#ea580c','#ec4899','#14b8a6','#38bdf8','#84cc16'];
+let level=1,placed=0,points=0,busy=false;
+const need=()=>level<=5?10:8+Math.floor((level-6)/3);
+let blockMat=new THREE.MeshStandardMaterial({map:woodTex(COLS[0]),roughness:0.65});
+const blockGeo=new THREE.BoxGeometry(1,0.62,1);
+// foundation platform + placed blocks
+const world=new THREE.Group();scene.add(world);
+function addBlock(x,y,z,mat){const b=new THREE.Mesh(blockGeo,mat||blockMat);
+ b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;world.add(b);return b}
+function slotPos(i){const per=5,r=Math.floor(i/per),c=i%per;
+ return new THREE.Vector3((c-(per-1)/2)*1.06,0.31+r*0.66,0)}
+// scattered blocks on ground
+let scattered=[];
+function scatter(){scattered.forEach(b=>world.remove(b));scattered=[];
+ [[-2.6,2.6],[-1.4,3.4],[2.7,2.8],[1.6,3.8],[0,4.4],[-3.4,1.2],[3.5,1.4]].forEach(([sx,sz],i)=>{
+  const b=addBlock(sx,0.31,sz);b.rotation.y=i*0.5;scattered.push(b)})}
+scatter();
+// POV body: sleeves, gloves, trousers, boots (attached to camera)
+const body=new THREE.Group();cam.add(body);scene.add(cam);
+const sleeveM=new THREE.MeshStandardMaterial({color:0x1d4ed8,roughness:0.8});
+const gloveM=new THREE.MeshStandardMaterial({color:0x111827,roughness:0.55});
+const yellowM=new THREE.MeshStandardMaterial({color:0xfacc15,roughness:0.5});
+const trouserM=new THREE.MeshStandardMaterial({color:0x111827,roughness:0.9});
+function hand(side){const h=new THREE.Group();
+ const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,0.62,10),sleeveM);
+ sleeve.rotation.x=Math.PI/2.4;sleeve.position.set(0,-0.1,0.24);h.add(sleeve);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.09,10),yellowM);
+ cuff.rotation.x=Math.PI/2.4;cuff.position.set(0,-0.02,0.02);h.add(cuff);
+ const palm=new THREE.Mesh(new THREE.BoxGeometry(0.21,0.09,0.26),gloveM);h.add(palm);
+ for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(0.042,0.05,0.17),gloveM);
+  f.position.set(-0.075+i*0.05,-0.01,-0.2);f.rotation.x=0.5;h.add(f);
+  const tip=new THREE.Mesh(new THREE.BoxGeometry(0.044,0.052,0.05),yellowM);
+  tip.position.set(-0.075+i*0.05,-0.05,-0.27);h.add(tip)}
+ const thumb=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.05,0.15),gloveM);
+ thumb.position.set(side*0.13,0,-0.08);thumb.rotation.y=side*0.6;h.add(thumb);
+ h.position.set(side*0.42,-0.42,-0.95);return h}
+const handL=hand(-1),handR=hand(1);body.add(handL,handR);
+function boot(side){const b=new THREE.Group();
+ const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,0.7,10),trouserM);
+ leg.position.y=0.3;b.add(leg);
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.13,0.42),yellowM);
+ shoe.position.set(0,-0.1,-0.08);b.add(shoe);
+ const sole=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.05,0.46),gloveM);
+ sole.position.set(0,-0.18,-0.08);b.add(sole);
+ b.position.set(side*0.3,-1.05,-0.85);return b}
+const bootL=boot(-1),bootR=boot(1);body.add(bootL,bootR);
+// held block between hands
+let held=new THREE.Mesh(blockGeo,blockMat);held.scale.setScalar(0.62);
+held.visible=false;body.add(held);held.position.set(0,-0.4,-1.05);
+// animation state machine
+let phase='idle',t=0;const clock=new THREE.Clock();
+const btn=document.getElementById('btn');
+function msg(m){document.getElementById('msg').textContent=m}
+function upd(){document.getElementById('lvl').textContent=level;
+ document.getElementById('sc').textContent=placed;
+ document.getElementById('pts').textContent=points}
+btn.onclick=()=>{if(busy)return;
+ if(placed>=need()){level=Math.min(50,level+1);placed=0;
+  blockMat=new THREE.MeshStandardMaterial({map:woodTex(COLS[(level-1)%10]),roughness:0.65});
+  held.material=blockMat;scatter();btn.textContent='🧤 Place Block';
+  msg(level<=5?'Build the '+NAMES[(level-1)%10]+' foundation!':'Tower phase — gloves + shoes on!');
+  upd();return}
+ busy=true;phase='reach';t=0;btn.disabled=true};
+const ease=u=>u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+function animate(){requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),0.05),now=clock.elapsedTime;
+ // breathing sway
+ cam.position.y=2.6+Math.sin(now*1.6)*0.03;
+ cam.lookAt(0,0.9,0);
+ handL.position.y=-0.42+Math.sin(now*1.8)*0.012;
+ handR.position.y=-0.42+Math.cos(now*1.8)*0.012;
+ if(phase!=='idle'){t+=dt;
+  if(phase==='reach'){const u=ease(Math.min(1,t/0.55)); // hands dive to scattered block
+   handL.position.set(-0.42+u*0.2,-0.42-u*0.55,-0.95-u*0.25);
+   handR.position.set(0.42-u*0.2,-0.42-u*0.55,-0.95-u*0.25);
+   cam.position.z=7.2-u*0.5;
+   if(t>=0.55){phase='lift';t=0;held.visible=true;
+    if(scattered.length){world.remove(scattered.shift())}}}
+  else if(phase==='lift'){const u=ease(Math.min(1,t/0.6)); // rise holding block, step forward
+   handL.position.set(-0.22-u*0.08,-0.97+u*0.55,-1.2+u*0.12);
+   handR.position.set(0.22+u*0.08,-0.97+u*0.55,-1.2+u*0.12);
+   held.position.y=-0.95+u*0.55;held.rotation.y=(1-u)*0.6;
+   bootL.position.y=-1.05+Math.sin(u*Math.PI)*0.22;
+   bootL.position.z=-0.85-Math.sin(u*Math.PI)*0.18;
+   if(t>=0.6){phase='place';t=0}}
+  else if(phase==='place'){const u=ease(Math.min(1,t/0.5)); // push block into slot
+   handL.position.z=-1.08-u*0.3;handR.position.z=-1.08-u*0.3;
+   held.position.z=-1.05-u*0.35;held.position.y=-0.4+u*0.08;
+   cam.position.z=6.7-u*0.35;
+   if(t>=0.5){const p=slotPos(placed);addBlock(p.x,p.y,p.z);placed++;
+    held.visible=false;held.position.set(0,-0.4,-1.05);held.rotation.y=0;
+    if(navigator.vibrate)navigator.vibrate(35);
+    phase='return';t=0;upd();
+    if(placed>=need()){points++;upd();btn.textContent='▶ Next Level';
+     msg('Level clear! +1 point ⭐ '+(level===5?'Foundation done — gloves & shoes unlocked!':''))}
+    else msg('Placed! '+(need()-placed)+' to go')}}
+  else if(phase==='return'){const u=ease(Math.min(1,t/0.45));
+   handL.position.set(-0.3-u*0.12,-0.42,-1.38+u*0.43);
+   handR.position.set(0.3+u*0.12,-0.42,-1.38+u*0.43);
+   cam.position.z=6.35+u*0.85;
+   bootR.position.y=-1.05+Math.sin(u*Math.PI)*0.18;
+   if(t>=0.45){phase='idle';busy=false;btn.disabled=false;
+    handL.position.set(-0.42,-0.42,-0.95);handR.position.set(0.42,-0.42,-0.95);
+    bootL.position.set(-0.3,-1.05,-0.85);bootR.position.set(0.3,-1.05,-0.85)}}}
+ renderer.render(scene,cam)}
+upd();animate();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;
+ cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
